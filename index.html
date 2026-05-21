@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Story of Home — Vendor Report Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Montserrat:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0f0f0f;
+    color: #e8e0d5;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  header {
+    width: 100%;
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .logo { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; letter-spacing: 2px; }
+  .logo span { font-style: italic; color: #c9a96e; }
+  .tag { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #c9a96e; border: 1px solid #c9a96e33; padding: 5px 12px; }
+
+  .wrapper { max-width: 960px; margin: 0 auto; padding: 50px 20px; }
+
+  .intro { text-align: center; margin-bottom: 50px; }
+  .intro h1 { font-family: 'Cormorant Garamond', serif; font-size: 38px; font-weight: 300; margin-bottom: 12px; }
+  .intro h1 em { font-style: italic; color: #c9a96e; }
+  .intro p { font-size: 12px; color: #666; letter-spacing: 2px; text-transform: uppercase; }
+
+  .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #2a2a2a; margin-bottom: 40px; border: 1px solid #2a2a2a; }
+  .stat { background: #1a1a1a; padding: 20px; text-align: center; }
+  .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 300; color: #c9a96e; display: block; }
+  .stat-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #555; margin-top: 4px; display: block; }
+
+  /* Input Form */
+  .input-form { background: #1a1a1a; border: 1px solid #2a2a2a; padding: 30px; margin-bottom: 40px; }
+  .input-form h2 { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; color: #c9a96e; font-style: italic; margin-bottom: 24px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #666; }
+  .form-group input, .form-group select {
+    background: #111; border: 1px solid #2a2a2a; color: #e8e0d5;
+    padding: 10px 14px; font-family: 'Montserrat', sans-serif; font-size: 13px;
+    font-weight: 300; outline: none; transition: border 0.25s; appearance: none;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: #c9a96e66; }
+  .form-group select option { background: #1a1a1a; }
+
+  .generate-btn {
+    background: #c9a96e; border: none; color: #0f0f0f;
+    padding: 14px 32px; font-family: 'Montserrat', sans-serif; font-size: 11px;
+    font-weight: 500; letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; transition: opacity 0.25s; width: 100%; margin-top: 8px;
+  }
+  .generate-btn:hover { opacity: 0.85; }
+
+  /* Loading */
+  .loading-bar { display: none; margin-top: 20px; text-align: center; }
+  .loading-bar.visible { display: block; }
+  .loading-track { height: 2px; background: #111; border: 1px solid #2a2a2a; margin-bottom: 12px; overflow: hidden; }
+  .loading-fill { height: 100%; background: #c9a96e; width: 0%; transition: width 2.2s ease; }
+  .loading-text { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #555; }
+
+  /* Report Output */
+  .report-output { display: none; }
+  .report-output.visible { display: block; }
+
+  .report-top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #2a2a2a;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .report-top-bar h2 { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 300; font-style: italic; }
+  .report-badge { background: #c9a96e11; border: 1px solid #c9a96e44; padding: 8px 16px; font-size: 12px; color: #c9a96e; }
+
+  /* Cover Block */
+  .report-cover {
+    background: #1a1a14;
+    border: 1px solid #c9a96e22;
+    padding: 50px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.5s ease;
+  }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(15px); } to { opacity:1; transform:translateY(0); } }
+
+  .report-cover::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: -60px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    border: 1px solid #c9a96e0a;
+  }
+
+  .cover-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 44px; }
+  .cover-logo { font-family: 'Cormorant Garamond', serif; font-size: 20px; letter-spacing: 2px; }
+  .cover-logo em { font-style: italic; color: #c9a96e; }
+  .cover-meta { font-size: 10px; letter-spacing: 2px; color: #444; text-align: right; line-height: 2; text-transform: uppercase; }
+
+  .cover-title { font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 300; line-height: 1.2; margin-bottom: 8px; }
+  .cover-title em { font-style: italic; color: #c9a96e; }
+  .cover-type { font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: #555; margin-bottom: 28px; }
+
+  .cover-property {
+    display: flex; align-items: flex-start; gap: 20px;
+    border-top: 1px solid #2a2a2a; padding-top: 24px; margin-top: 24px;
+  }
+  .cover-prop-line { width: 3px; background: #c9a96e; align-self: stretch; flex-shrink: 0; }
+  .cover-prop-text {}
+  .cover-prop-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #555; margin-bottom: 6px; }
+  .cover-prop-address { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: #e8e0d5; }
+  .cover-vendor-name { font-family: 'Cormorant Garamond', serif; font-size: 16px; color: #c9a96e; margin-top: 4px; }
+
+  /* KPI Row */
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 1px;
+    background: #2a2a2a; border: 1px solid #2a2a2a; margin-bottom: 20px;
+    animation: fadeUp 0.5s ease 0.1s both;
+  }
+  .kpi-cell { background: #1a1a1a; padding: 22px 20px; }
+  .kpi-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #555; margin-bottom: 10px; display: block; }
+  .kpi-value { font-family: 'Cormorant Garamond', serif; font-size: 28px; color: #c9a96e; font-weight: 300; display: block; line-height: 1; }
+  .kpi-sub { font-size: 10px; color: #444; margin-top: 4px; display: block; }
+
+  /* Report Sections */
+  .report-section {
+    background: #1a1a1a; border: 1px solid #2a2a2a;
+    margin-bottom: 16px; animation: fadeUp 0.5s ease both;
+  }
+  .report-section:nth-child(1) { animation-delay: 0.15s; }
+  .report-section:nth-child(2) { animation-delay: 0.25s; }
+  .report-section:nth-child(3) { animation-delay: 0.35s; }
+  .report-section:nth-child(4) { animation-delay: 0.45s; }
+  .report-section:nth-child(5) { animation-delay: 0.55s; }
+
+  .section-toggle {
+    padding: 18px 24px; border-bottom: 1px solid #222;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none;
+  }
+  .section-toggle:hover { background: #1e1e1e; }
+
+  .section-left { display: flex; align-items: center; gap: 16px; }
+  .section-num { font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #2a2a2a; font-weight: 300; min-width: 32px; }
+  .section-name { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #888; }
+  .section-arrow { font-size: 12px; color: #444; transition: transform 0.25s; }
+  .report-section.open .section-arrow { transform: rotate(90deg); color: #c9a96e; }
+  .report-section.open .section-num { color: #c9a96e22; }
+
+  .section-body { display: none; padding: 28px 24px; }
+  .report-section.open .section-body { display: block; }
+
+  /* Activity table */
+  .activity-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  .activity-table th {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: #555; font-weight: 400; padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid #2a2a2a; background: #111;
+  }
+  .activity-table td {
+    font-size: 12px; color: #888; padding: 12px 14px;
+    border-bottom: 1px solid #1e1e1e; vertical-align: middle;
+  }
+  .activity-table td:first-child { color: #c9a96e; font-family: 'Cormorant Garamond', serif; font-size: 15px; }
+  .activity-table tr:last-child td { border-bottom: none; }
+
+  /* Bar chart */
+  .bar-chart { display: flex; flex-direction: column; gap: 12px; }
+  .bar-row { display: flex; align-items: center; gap: 14px; }
+  .bar-label { font-size: 11px; color: #666; min-width: 100px; text-align: right; }
+  .bar-track { flex: 1; height: 8px; background: #111; border: 1px solid #2a2a2a; }
+  .bar-fill { height: 100%; background: linear-gradient(to right, #c9a96e, #e8c98e); transition: width 1s ease 0.3s; width: 0%; }
+  .bar-val { font-size: 11px; color: #c9a96e; min-width: 40px; font-family: 'Cormorant Garamond', serif; font-size: 15px; }
+
+  /* Feedback cards */
+  .feedback-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .feedback-card { background: #111; border: 1px solid #2a2a2a; padding: 18px; }
+  .feedback-date { font-size: 10px; letter-spacing: 1px; color: #444; margin-bottom: 8px; text-transform: uppercase; }
+  .feedback-text { font-size: 13px; color: #888; line-height: 1.7; font-style: italic; }
+  .feedback-source { font-size: 10px; color: #c9a96e; margin-top: 10px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* Comparables */
+  .comps-table { width: 100%; border-collapse: collapse; }
+  .comps-table th {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: #555; font-weight: 400; padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid #2a2a2a; background: #111;
+  }
+  .comps-table td { font-size: 12px; color: #888; padding: 12px 14px; border-bottom: 1px solid #1e1e1e; }
+  .comps-table td.highlight { color: #c9a96e; font-family: 'Cormorant Garamond', serif; font-size: 15px; }
+  .comps-table tr.subject td { background: #c9a96e0a; border-left: 2px solid #c9a96e; }
+  .comps-table tr.subject td { color: #e8e0d5; }
+  .comps-table tr.subject td.highlight { color: #c9a96e; }
+  .comps-table tr:last-child td { border-bottom: none; }
+
+  /* Recommendations */
+  .rec-list { display: flex; flex-direction: column; gap: 14px; }
+  .rec-item { display: flex; gap: 16px; align-items: flex-start; background: #111; border: 1px solid #2a2a2a; padding: 18px; }
+  .rec-icon { color: #c9a96e; font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+  .rec-text h4 { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #e8e0d5; margin-bottom: 6px; font-weight: 400; }
+  .rec-text p { font-size: 12px; color: #666; line-height: 1.7; }
+
+  /* Summary box */
+  .summary-box {
+    background: #111; border: 1px solid #c9a96e22;
+    border-left: 3px solid #c9a96e; padding: 24px 28px;
+  }
+  .summary-box p { font-size: 13px; color: #888; line-height: 1.9; }
+  .summary-box p strong { color: #e8e0d5; font-weight: 400; }
+  .summary-box .s-title {
+    font-family: 'Cormorant Garamond', serif; font-size: 18px; color: #c9a96e;
+    font-style: italic; margin-bottom: 12px;
+  }
+
+  /* Action bar */
+  .action-bar {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; margin-bottom: 40px;
+  }
+  .action-btn {
+    background: transparent; border: 1px solid #c9a96e44; color: #c9a96e;
+    padding: 13px 24px; font-family: 'Montserrat', sans-serif; font-size: 11px;
+    font-weight: 400; letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.25s; flex: 1; min-width: 160px; text-align: center;
+  }
+  .action-btn:hover { background: #c9a96e; color: #0f0f0f; }
+  .action-btn.primary { background: #c9a96e; color: #0f0f0f; }
+  .action-btn.primary:hover { opacity: 0.85; }
+
+  footer {
+    padding: 24px 40px; text-align: center; font-size: 11px;
+    color: #333; letter-spacing: 2px; text-transform: uppercase;
+    border-top: 1px solid #1a1a1a; margin-top: 60px;
+  }
+
+  @media (max-width: 700px) {
+    .form-row { grid-template-columns: 1fr; }
+    .form-row-2 { grid-template-columns: 1fr; }
+    .stats-bar { grid-template-columns: 1fr 1fr; }
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .feedback-grid { grid-template-columns: 1fr; }
+    .report-cover { padding: 30px 24px; }
+    header { padding: 20px; }
+    .intro h1 { font-size: 28px; }
+    .bar-label { min-width: 70px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Story <span>of</span> Home</div>
+  <div class="tag">Vendor Report Generator</div>
+</header>
+
+<div class="wrapper">
+  <div class="intro">
+    <h1>Weekly <em>Vendor</em> Reports</h1>
+    <p>Auto-Generated · Data-Driven · Story of Home</p>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat"><span class="stat-num">60s</span><span class="stat-label">Report Time</span></div>
+    <div class="stat"><span class="stat-num">7</span><span class="stat-label">Data Sections</span></div>
+    <div class="stat"><span class="stat-num">100%</span><span class="stat-label">Branded PDF</span></div>
+    <div class="stat"><span class="stat-num">0</span><span class="stat-label">Manual Work</span></div>
+  </div>
+
+  <!-- Input Form -->
+  <div class="input-form">
+    <h2>Enter Property Details to Generate Report</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Vendor Name</label>
+        <input type="text" id="vendorName" placeholder="e.g. Margaret Forde" />
+      </div>
+      <div class="form-group">
+        <label>Property Address</label>
+        <input type="text" id="propAddress" placeholder="e.g. 22 Devonshire St, W1G" />
+      </div>
+      <div class="form-group">
+        <label>Asking Price</label>
+        <input type="text" id="askingPrice" placeholder="e.g. £2,400,000" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Weeks on Market</label>
+        <select id="weeksOn">
+          <option value="1">1 Week</option>
+          <option value="2">2 Weeks</option>
+          <option value="3" selected>3 Weeks</option>
+          <option value="4">4 Weeks</option>
+          <option value="6">6 Weeks</option>
+          <option value="8">8 Weeks</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Area of London</label>
+        <select id="propArea">
+          <option>Marylebone</option>
+          <option>Soho</option>
+          <option>Hackney</option>
+          <option>Notting Hill</option>
+          <option>Islington</option>
+          <option>Putney</option>
+          <option>Peckham</option>
+          <option>Clapton</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Negotiator Name</label>
+        <input type="text" id="negotiatorName" placeholder="e.g. Emma Harrington" />
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Viewings Conducted</label>
+        <select id="viewingsCount">
+          <option value="2">2 Viewings</option>
+          <option value="4">4 Viewings</option>
+          <option value="6" selected>6 Viewings</option>
+          <option value="8">8 Viewings</option>
+          <option value="10">10 Viewings</option>
+          <option value="12">12+ Viewings</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Market Sentiment</label>
+        <select id="marketSentiment">
+          <option value="strong">Strong — High Demand</option>
+          <option value="steady" selected>Steady — Good Activity</option>
+          <option value="cautious">Cautious — Selective Buyers</option>
+        </select>
+      </div>
+    </div>
+    <button class="generate-btn" onclick="generateReport()">✦ Generate Vendor Report</button>
+    <div class="loading-bar" id="loadingBar">
+      <div class="loading-track"><div class="loading-fill" id="loadingFill"></div></div>
+      <div class="loading-text" id="loadingText">Compiling report data...</div>
+    </div>
+  </div>
+
+  <!-- Report Output -->
+  <div class="report-output" id="reportOutput">
+
+    <div class="report-top-bar">
+      <h2 id="reportTitle">Vendor Report</h2>
+      <div class="report-badge" id="reportBadge"></div>
+    </div>
+
+    <!-- Cover -->
+    <div class="report-cover" id="reportCover"></div>
+
+    <!-- KPIs -->
+    <div class="kpi-row" id="kpiRow"></div>
+
+    <!-- Sections -->
+    <div id="reportSections"></div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <button class="action-btn primary" onclick="alert('In production, this downloads a branded PDF report.')">⬇ Download PDF Report</button>
+      <button class="action-btn" onclick="alert('In production, this emails the report directly to the vendor.')">✉ Email to Vendor</button>
+      <button class="action-btn" onclick="alert('In production, this saves to the CRM against the property.')">☁ Save to CRM</button>
+    </div>
+  </div>
+</div>
+
+<footer>175 Wardour St, Soho · London W1F 8WU · 0207 867 3999</footer>
+
+<script>
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function generateReport() {
+  const vendor     = document.getElementById('vendorName').value.trim()     || 'Margaret Forde';
+  const address    = document.getElementById('propAddress').value.trim()    || '22 Devonshire Street, Marylebone W1G 6PJ';
+  const price      = document.getElementById('askingPrice').value.trim()    || '£2,400,000';
+  const weeks      = document.getElementById('weeksOn').value;
+  const area       = document.getElementById('propArea').value;
+  const negotiator = document.getElementById('negotiatorName').value.trim() || 'Emma Harrington';
+  const viewings   = document.getElementById('viewingsCount').value;
+  const sentiment  = document.getElementById('marketSentiment').value;
+
+  // Loading
+  const lb = document.getElementById('loadingBar');
+  const lf = document.getElementById('loadingFill');
+  const lt = document.getElementById('loadingText');
+  lb.classList.add('visible');
+  const steps = ['Compiling viewing data...', 'Analysing market comparables...', 'Generating vendor feedback...', 'Building report...'];
+  for (let i = 0; i < steps.length; i++) { lt.textContent = steps[i]; await sleep(450); }
+  lf.style.width = '100%';
+  await sleep(800);
+  lb.classList.remove('visible');
+  lf.style.width = '0%';
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const weekNum = Math.ceil((now.getDate()) / 7);
+  const refNo = 'VR-' + Math.random().toString(36).substring(2,5).toUpperCase() + '-W' + weeks;
+  const vendorFirst = vendor.split(' ')[0];
+
+  const sentimentMap = {
+    strong:   { label: 'Strong', color: '#6abf6a', desc: 'Buyer demand in ' + area + ' is exceptionally strong. Well-presented homes are achieving close to, and in some cases above, asking price.' },
+    steady:   { label: 'Steady', color: '#c9a96e', desc: 'The market in ' + area + ' remains active with good levels of qualified enquiries. Buyers are considered and selective, prioritising quality and presentation.' },
+    cautious: { label: 'Cautious', color: '#e8a060', desc: 'Buyers in ' + area + ' are currently thoughtful in their decision-making. Pricing accuracy and presentation are key to achieving strong results.' }
+  };
+  const sent = sentimentMap[sentiment];
+
+  // Derived data
+  const enquiries   = Math.round(parseInt(viewings) * 2.8);
+  const portalViews = Math.round(enquiries * 14 + 120);
+  const saves       = Math.round(portalViews * 0.09);
+  const avgDays     = Math.round(parseInt(weeks) * 7);
+
+  // Cover
+  document.getElementById('reportCover').innerHTML = `
+    <div class="cover-top">
+      <div class="cover-logo">Story <em>of</em> Home</div>
+      <div class="cover-meta">Ref: ${refNo}<br>Report Date: ${dateStr}<br>Confidential</div>
+    </div>
+    <div class="cover-title">Vendor <em>Marketing</em><br>Report</div>
+    <div class="cover-type">Week ${weeks} Update · ${area}</div>
+    <div class="cover-property">
+      <div class="cover-prop-line"></div>
+      <div class="cover-prop-text">
+        <div class="cover-prop-label">Property</div>
+        <div class="cover-prop-address">${address}</div>
+        <div class="cover-vendor-name">${vendor}</div>
+      </div>
+    </div>
+  `;
+
+  // KPIs
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi-cell">
+      <span class="kpi-label">Portal Views</span>
+      <span class="kpi-value">${portalViews.toLocaleString()}</span>
+      <span class="kpi-sub">Rightmove + Zoopla</span>
+    </div>
+    <div class="kpi-cell">
+      <span class="kpi-label">Enquiries Received</span>
+      <span class="kpi-value">${enquiries}</span>
+      <span class="kpi-sub">In ${weeks} week${weeks>1?'s':''}</span>
+    </div>
+    <div class="kpi-cell">
+      <span class="kpi-label">Viewings Conducted</span>
+      <span class="kpi-value">${viewings}</span>
+      <span class="kpi-sub">Private appointments</span>
+    </div>
+    <div class="kpi-cell">
+      <span class="kpi-label">Market Sentiment</span>
+      <span class="kpi-value" style="font-size:20px;color:${sent.color}">${sent.label}</span>
+      <span class="kpi-sub">${area} area</span>
+    </div>
+  `;
+
+  // Report title & badge
+  document.getElementById('reportTitle').textContent = `Vendor Report — Week ${weeks}`;
+  document.getElementById('reportBadge').textContent  = `${vendor} · ${area}`;
+
+  // Sections data
+  const viewingRows = generateViewingRows(parseInt(viewings), parseInt(weeks));
+  const feedbackCards = generateFeedback(parseInt(viewings), price, area);
+  const compRows = generateComparables(price, area, address);
+  const channelData = [
+    { label: 'Rightmove',  pct: 52 },
+    { label: 'Zoopla',     pct: 28 },
+    { label: 'SOH Direct', pct: 14 },
+    { label: 'Referral',   pct: 6  },
+  ];
+
+  const sections = [
+    {
+      title: '01 · Marketing Activity',
+      body: `
+        <table class="activity-table">
+          <thead><tr>
+            <th>Channel</th><th>Impressions</th><th>Clicks</th><th>Saves</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Rightmove</td><td>${Math.round(portalViews*0.52).toLocaleString()}</td><td>${Math.round(enquiries*0.52*3)}</td><td>${Math.round(saves*0.52)}</td><td style="color:#6abf6a">Live ✦</td></tr>
+            <tr><td>Zoopla</td><td>${Math.round(portalViews*0.28).toLocaleString()}</td><td>${Math.round(enquiries*0.28*3)}</td><td>${Math.round(saves*0.28)}</td><td style="color:#6abf6a">Live ✦</td></tr>
+            <tr><td>Story of Home Website</td><td>${Math.round(portalViews*0.12).toLocaleString()}</td><td>${Math.round(enquiries*0.12*3)}</td><td>${Math.round(saves*0.12)}</td><td style="color:#6abf6a">Live ✦</td></tr>
+            <tr><td>Social Media</td><td>${Math.round(portalViews*0.08).toLocaleString()}</td><td>${Math.round(enquiries*0.08*3)}</td><td>—</td><td style="color:#6abf6a">Live ✦</td></tr>
+            <tr><td>Email to Database</td><td>${Math.round(enquiries*4)} recipients</td><td>${Math.round(enquiries*0.34*3)}</td><td>—</td><td style="color:#c9a96e">Sent ✦</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:8px;font-size:12px;color:#555;line-height:1.8;">Your property has been presented across all major platforms and to our curated database of pre-qualified buyers. Professional photography and editorial copy are live across all channels.</div>
+      `
+    },
+    {
+      title: '02 · Viewing Schedule',
+      body: `
+        <table class="activity-table">
+          <thead><tr><th>Date</th><th>Applicant</th><th>Type</th><th>Duration</th><th>Outcome</th></tr></thead>
+          <tbody>${viewingRows}</tbody>
+        </table>
+        <div style="margin-top:8px;font-size:12px;color:#555;line-height:1.8;">All ${viewings} viewings have been conducted by a senior negotiator. ${Math.ceil(parseInt(viewings)/3)} applicant${Math.ceil(parseInt(viewings)/3)>1?'s are':' is'} currently in further consideration.</div>
+      `
+    },
+    {
+      title: '03 · Applicant Feedback',
+      body: `<div class="feedback-grid">${feedbackCards}</div>`
+    },
+    {
+      title: '04 · Enquiry Source Breakdown',
+      body: `
+        <div class="bar-chart">
+          ${channelData.map(c => `
+            <div class="bar-row">
+              <div class="bar-label">${c.label}</div>
+              <div class="bar-track"><div class="bar-fill" data-w="${c.pct}"></div></div>
+              <div class="bar-val">${c.pct}%</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:18px;font-size:12px;color:#555;line-height:1.8;">Rightmove continues to generate the highest volume of enquiries. Our direct database and referral network account for a meaningful share, reflecting the strength of our applicant relationships.</div>
+      `
+    },
+    {
+      title: '05 · Market Comparables',
+      body: `
+        <table class="comps-table">
+          <thead><tr><th>Address</th><th>Beds</th><th>Listed</th><th>Sold / Let</th><th>Days on Market</th></tr></thead>
+          <tbody>${compRows}</tbody>
+        </table>
+        <div style="margin-top:14px;font-size:12px;color:#555;line-height:1.8;">${sent.desc}</div>
+      `
+    },
+    {
+      title: '06 · Agent Recommendations',
+      body: `
+        <div class="rec-list">
+          ${buildRecommendations(parseInt(weeks), sentiment, price, area)}
+        </div>
+      `
+    },
+    {
+      title: '07 · Negotiator Summary',
+      body: `
+        <div class="summary-box">
+          <div class="s-title">A note from ${negotiator}</div>
+          <p>Dear <strong>${vendorFirst}</strong>,<br><br>
+          Thank you for your continued trust in <strong>Story of Home</strong>. After <strong>${weeks} week${weeks>1?'s':''} on the market</strong>, your property at <strong>${address}</strong> has received <strong>${enquiries} enquiries</strong> and <strong>${viewings} private viewings</strong>, which represents a strong level of activity for this stage of the campaign.<br><br>
+          ${parseInt(weeks) <= 3
+            ? `We are at an early but promising stage of the campaign. The quality of applicants viewing the property is high, and I am optimistic that the right buyer is among those currently considering their position.`
+            : parseInt(weeks) <= 6
+            ? `We are now at a well-established point in the campaign. I would welcome the opportunity to speak with you this week to review strategy and discuss any feedback in greater detail.`
+            : `After this period on the market, I believe now is an ideal moment for us to meet and discuss the campaign in full. I have some thoughts I would like to share with you directly, and I want to ensure we are doing everything possible to achieve your goals.`
+          }<br><br>
+          I am available to speak at your convenience — please do not hesitate to call me directly. It is always a pleasure to work with you.</p>
+        </div>
+      `
+    }
+  ];
+
+  const sectionsEl = document.getElementById('reportSections');
+  sectionsEl.innerHTML = '';
+  sections.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'report-section' + (i === 0 ? ' open' : '');
+    div.innerHTML = `
+      <div class="section-toggle" onclick="toggleSection(this.parentElement)">
+        <div class="section-left">
+          <div class="section-num">${String(i+1).padStart(2,'0')}</div>
+          <div class="section-name">${s.title.replace(/^\d+ · /, '')}</div>
+        </div>
+        <div class="section-arrow">▶</div>
+      </div>
+      <div class="section-body">${s.body}</div>
+    `;
+    sectionsEl.appendChild(div);
+  });
+
+  const output = document.getElementById('reportOutput');
+  output.classList.add('visible');
+  output.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Animate bars after render
+  await sleep(400);
+  document.querySelectorAll('.bar-fill[data-w]').forEach(b => { b.style.width = b.dataset.w + '%'; });
+}
+
+function toggleSection(el) {
+  el.classList.toggle('open');
+}
+
+// ── Data Generators ─────────────────────────────────────────
+
+function generateViewingRows(viewings, weeks) {
+  const names = ['James Mitchell','Sarah Bennett','Thomas Wright','Victoria Chase','Oliver Fern','Charlotte Blake','Henry Ashworth','Amelia Cross','George Lane','Harriet Moore','Edward Park','Sophia Holt'];
+  const types = ['Private Viewing','Second Viewing','Private Viewing','Accompanied Viewing','Private Viewing','Second Viewing'];
+  const outcomes = [
+    '<span style="color:#c9a96e">Considering — Feedback Positive</span>',
+    '<span style="color:#888">Viewing Only</span>',
+    '<span style="color:#6abf6a">Requested Second Viewing</span>',
+    '<span style="color:#888">Further Consideration</span>',
+    '<span style="color:#c9a96e">Very Interested — Awaiting Decision</span>',
+    '<span style="color:#888">Unsuitable — Feedback Given</span>',
+  ];
+  const now = new Date();
+  let rows = '';
+  for (let i = 0; i < Math.min(viewings, 8); i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - Math.round(Math.random() * weeks * 7));
+    const dateStr = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    rows += `<tr>
+      <td>${dateStr}</td>
+      <td>${names[i % names.length]}</td>
+      <td>${types[i % types.length]}</td>
+      <td>${30 + (i % 3) * 15} mins</td>
+      <td>${outcomes[i % outcomes.length]}</td>
+    </tr>`;
+  }
+  return rows;
+}
+
+function generateFeedback(viewings, price, area) {
+  const feedbacks = [
+    { text: 'Excellent presentation throughout — the natural light was particularly noted. Applicant is comparing with one other property in the area.', source: 'Private Viewing', days: 3 },
+    { text: 'Very positive response to the layout and finishes. The applicant commented specifically on the quality of the renovation. Currently discussing with their solicitor.', source: 'Second Viewing', days: 7 },
+    { text: 'Applicant felt the property was beautifully presented but is looking for a slightly larger garden. Working to identify a suitable alternative for them.', source: 'Private Viewing', days: 10 },
+    { text: 'Strong interest from this applicant — they have asked for the lease/title information to be sent to their solicitor. A promising position.', source: 'Private Viewing', days: 5 },
+    { text: 'Positive feedback on the location and street. The applicant is in the early stages of their search but expressed a clear preference for this area.', source: 'Accompanied Viewing', days: 12 },
+    { text: 'The applicant is a cash buyer currently reviewing two properties in ' + area + '. They spoke very positively about the flow of the accommodation.', source: 'Private Viewing', days: 2 },
+  ];
+  const now = new Date();
+  let html = '';
+  const count = Math.min(parseInt(viewings), 4);
+  for (let i = 0; i < count; i++) {
+    const f = feedbacks[i % feedbacks.length];
+    const d = new Date(now);
+    d.setDate(d.getDate() - f.days);
+    const dateStr = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+    html += `<div class="feedback-card">
+      <div class="feedback-date">${dateStr}</div>
+      <div class="feedback-text">"${f.text}"</div>
+      <div class="feedback-source">${f.source} · Story of Home</div>
+    </div>`;
+  }
+  return html;
+}
+
+function generateComparables(price, area, address) {
+  const priceNum = parseInt(price.replace(/[^0-9]/g,'')) || 2000000;
+  const comps = [
+    { addr: `14 ${area} Square`, beds: 3, listed: formatPrice(priceNum * 0.96), sold: formatPrice(priceNum * 0.93), days: 28 },
+    { addr: `7 The High Street, ${area}`, beds: 3, listed: formatPrice(priceNum * 1.04), sold: formatPrice(priceNum * 1.01), days: 42 },
+    { addr: address, beds: 3, listed: price, sold: '—', days: '—', subject: true },
+    { addr: `31 Park Road, ${area}`, beds: 2, listed: formatPrice(priceNum * 0.88), sold: formatPrice(priceNum * 0.85), days: 19 },
+    { addr: `5 Garden Lane, ${area}`, beds: 4, listed: formatPrice(priceNum * 1.12), sold: formatPrice(priceNum * 1.08), days: 61 },
+  ];
+  return comps.map(c => `
+    <tr class="${c.subject ? 'subject' : ''}">
+      <td${c.subject ? ' style="font-weight:400;color:#e8e0d5"' : ''}>${c.addr}${c.subject ? ' <span style="color:#c9a96e;font-size:10px;letter-spacing:1px"> YOUR PROPERTY</span>' : ''}</td>
+      <td>${c.beds} bed</td>
+      <td class="highlight">${c.listed}</td>
+      <td class="highlight">${c.sold}</td>
+      <td>${c.days === '—' ? '<span style="color:#555">On Market</span>' : c.days + ' days'}</td>
+    </tr>
+  `).join('');
+}
+
+function buildRecommendations(weeks, sentiment, price, area) {
+  const recs = [];
+
+  if (weeks >= 4) {
+    recs.push({ icon: '◈', title: 'Price Review', body: `After ${weeks} weeks, it may be timely to consider whether a modest pricing adjustment could generate renewed interest and a broader pool of applicants. We recommend a conversation to discuss comparable evidence in detail.` });
+  } else {
+    recs.push({ icon: '◈', title: 'Continue Current Campaign', body: `The campaign is performing well at this early stage. We recommend maintaining the current pricing and marketing strategy while we progress the most engaged applicants currently considering the property.` });
+  }
+
+  if (sentiment === 'cautious') {
+    recs.push({ icon: '◈', title: 'Enhanced Presentation', body: `In the current market, buyers in ${area} are particularly discerning. We recommend a professional staging consultation to ensure every room is presented to its fullest potential, which can meaningfully impact buyer response.` });
+  } else {
+    recs.push({ icon: '◈', title: 'Targeted Buyer Outreach', body: `We will personally contact the ${Math.ceil(weeks * 2)} most relevant applicants from our existing database this week and invite them to view the property privately before it is further promoted online.` });
+  }
+
+  recs.push({ icon: '◈', title: 'Professional Photography Refresh', body: `If any seasonal or presentation changes have been made since launch, a photography refresh can significantly reinvigorate a listing's performance on portals and re-engage applicants who have previously saved the property.` });
+
+  recs.push({ icon: '◈', title: 'Off-Market Discretion Option', body: `Should you wish to explore a more discreet approach, we have a curated list of pre-qualified buyers who are actively seeking property in ${area} and who are not represented elsewhere. We can approach these buyers directly on your behalf.` });
+
+  return recs.map(r => `
+    <div class="rec-item">
+      <div class="rec-icon">${r.icon}</div>
+      <div class="rec-text">
+        <h4>${r.title}</h4>
+        <p>${r.body}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function formatPrice(n) {
+  const m = Math.round(n / 1000) * 1000;
+  if (m >= 1000000) return '£' + (m/1000000).toFixed(2).replace(/\.?0+$/, '') + 'M';
+  return '£' + m.toLocaleString('en-GB');
+}
+</script>
+</body>
+</html>
